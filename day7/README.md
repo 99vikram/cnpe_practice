@@ -30,3 +30,27 @@ k set resources deploy X -n NS --requests=cpu=200m,memory=256Mi ; k scale deploy
 k annotate ns NS k=v ; k label ns NS k=v
 k create deploy X -n NS --image=busybox:1.37 --dry-run=client -o yaml > d.yaml   # then add command + volume
 PVC = 6 lines; pod volume = volumes[] + volumeMounts[]. WaitForFirstConsumer: Bound only after the pod schedules.
+
+## Skeletons that have NO imperative command (type from here, 6-9 lines each)
+PVC:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata: {name: X, namespace: NS}
+    spec:
+      accessModes: [ReadWriteOnce]
+      storageClassName: archive          # pick by RECLAIMPOLICY column of `k get sc`
+      resources: {requests: {storage: 8Gi}}
+LimitRange:
+    apiVersion: v1
+    kind: LimitRange
+    metadata: {name: X, namespace: NS}
+    spec:
+      limits:
+      - type: Container
+        max: {cpu: "1", memory: 1Gi}
+        min: {cpu: 50m, memory: 64Mi}
+        maxLimitRequestRatio: {cpu: "4"}
+        # or: default: {cpu: 250m, memory: 256Mi}   defaultRequest: {cpu: 100m, memory: 128Mi}
+Quota keys: pods, services, persistentvolumeclaims, requests.cpu, limits.cpu, requests.memory, limits.memory,
+            requests.storage, count/deployments.apps, count/jobs.batch   (non-core kinds need .group)
+Pod volume: volumes: [{name: v, persistentVolumeClaim: {claimName: X}}]  +  volumeMounts: [{name: v, mountPath: /p}]
