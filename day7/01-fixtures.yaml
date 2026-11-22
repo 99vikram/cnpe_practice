@@ -1,0 +1,106 @@
+# storage classes as in the mocks
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: fast}
+provisioner: rancher.io/local-path
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: archive}
+provisioner: rancher.io/local-path
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: storage-lab}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: team-billing}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: team-api}
+---
+# PSS fixtures (mock 2 Q9): team-web hostNetwork, team-data privileged, team-api + team-infra clean
+apiVersion: v1
+kind: Namespace
+metadata: {name: team-web}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: team-data}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: team-infra}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: regulated}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web, namespace: team-web}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec:
+      hostNetwork: true
+      containers: [{name: web, image: nginx:1.27}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: api, namespace: team-api}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: api}}
+  template:
+    metadata: {labels: {app: api}}
+    spec:
+      containers: [{name: api, image: nginx:1.27}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: data, namespace: team-data}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: data}}
+  template:
+    metadata: {labels: {app: data}}
+    spec:
+      containers:
+      - name: data
+        image: nginx:1.27
+        securityContext: {privileged: true}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: infra, namespace: team-infra}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: infra}}
+  template:
+    metadata: {labels: {app: infra}}
+    spec:
+      containers: [{name: infra, image: nginx:1.27}]
+---
+# mock 1 Q9: regulated/legacy-app privileged
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: legacy-app, namespace: regulated}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: legacy-app}}
+  template:
+    metadata: {labels: {app: legacy-app}}
+    spec:
+      containers:
+      - name: app
+        image: nginx:1.27
+        securityContext: {privileged: true}
