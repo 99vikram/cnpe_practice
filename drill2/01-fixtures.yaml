@@ -1,0 +1,126 @@
+# Q9 PSS
+apiVersion: v1
+kind: Namespace
+metadata: {name: regulated}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: legacy-app, namespace: regulated}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: legacy-app}}
+  template:
+    metadata: {labels: {app: legacy-app}}
+    spec:
+      containers:
+      - name: app
+        image: nginx:1.27
+        securityContext: {privileged: true}
+---
+# Q6 quota
+apiVersion: v1
+kind: Namespace
+metadata: {name: team-billing}
+---
+# Q13 OTel
+apiVersion: v1
+kind: Namespace
+metadata: {name: tracing}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: checkout-svc, namespace: tracing}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: checkout-svc}}
+  template:
+    metadata: {labels: {app: checkout-svc}}
+    spec:
+      containers:
+      - name: checkout
+        image: nginx:1.27
+        env:
+        - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger-collector.tracing:4317"}
+        - {name: OTEL_TRACES_EXPORTER, value: "otlp"}
+---
+# Q12 monitoring: minimal Prometheus + Grafana with the mock's names
+apiVersion: v1
+kind: Namespace
+metadata: {name: monitoring}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus, namespace: monitoring}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: prometheus}}
+  template:
+    metadata: {labels: {app: prometheus}}
+    spec:
+      containers:
+      - name: prometheus
+        image: prom/prometheus:v2.54.1
+        ports: [{containerPort: 9090}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: kube-prometheus-stack-prometheus, namespace: monitoring}
+spec: {selector: {app: prometheus}, ports: [{port: 9090, targetPort: 9090}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana, namespace: monitoring}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: grafana}}
+  template:
+    metadata: {labels: {app: grafana}}
+    spec:
+      containers:
+      - name: grafana
+        image: grafana/grafana:11.2.0
+        ports: [{containerPort: 3000}]
+        env:
+        - {name: GF_SECURITY_ADMIN_PASSWORD, value: prom-operator}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: grafana, namespace: monitoring}
+spec:
+  type: NodePort
+  selector: {app: grafana}
+  ports: [{port: 80, targetPort: 3000, nodePort: 30081}]
+---
+# Q14 OpenCost (commands only; the deployments exist so the commands are real)
+apiVersion: v1
+kind: Namespace
+metadata: {name: retail-checkout}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: retail-catalog}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: payments, namespace: retail-checkout}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: payments}}
+  template:
+    metadata: {labels: {app: payments}}
+    spec:
+      containers:
+      - name: payments
+        image: nginx:1.27
+        resources: {requests: {cpu: 500m, memory: 512Mi}, limits: {cpu: "1", memory: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: catalog-cache, namespace: retail-catalog}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: catalog-cache}}
+  template:
+    metadata: {labels: {app: catalog-cache}}
+    spec:
+      containers: [{name: cache, image: nginx:1.27}]

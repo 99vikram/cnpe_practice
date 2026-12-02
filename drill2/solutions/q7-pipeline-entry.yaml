@@ -1,0 +1,17 @@
+# k edit pipeline app-pipeline -n ci-pipelines -> append under spec.tasks:
+    - name: deploy
+      taskRef:
+        name: deploy
+      runAfter:
+        - build
+      when:
+        - input: "$(tasks.clone.results.target-env)"
+          operator: in
+          values: ["staging"]
+      params:
+        - name: namespace
+          value: "$(tasks.clone.results.target-env)"
+      workspaces:
+        - name: source
+          workspace: shared-workspace
+# tkn pipeline start app-pipeline -n ci-pipelines --workspace name=shared-workspace,claimName=pipeline-workspace-pvc --showlog

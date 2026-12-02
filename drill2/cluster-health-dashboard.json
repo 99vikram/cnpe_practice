@@ -1,0 +1,13 @@
+{
+  "title": "Cluster Health",
+  "uid": "cluster-health",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Container Restarts by Namespace",
+      "datasource": "prom-main",
+      "targets": [{"expr": "sum by (namespace) (kube_pod_container_status_restarts_total)", "datasource": "prom-main"}],
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 8}
+    }
+  ]
+}
